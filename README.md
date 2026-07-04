@@ -19,6 +19,13 @@
 •	Database collection uploaded to MongoDB
 •	Displayed all tweets
 ```
+## Using a TweetClaw export:
+```
+•	Choose "Upload TweetClaw export" in the data source selector
+•	Upload a TweetClaw CSV or JSON export from an OpenClaw or Xquik workflow
+•	The app maps common TweetClaw fields into the existing ID, Date, Content, Language, Username, ReplyCount, RetweetCount, LikeCount, Source, and Url table
+•	Download the normalized data as CSV or JSON, or upload it to MongoDB
+```
 ## LIBRARIES AND PACKAGES TO BE INSTALLED AND IMPORTED:
 ```
 •	Snscrape: import snscrape.modules.twitter as sntwitter
