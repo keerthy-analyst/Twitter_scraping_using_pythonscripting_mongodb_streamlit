@@ -12,6 +12,7 @@ mydb = client["Twitter_user"]  # to create database
 tweets_df = pd.DataFrame()
 dfm = pd.DataFrame()
 st.write("#Twitter Data Scraping")
+source = st.selectbox("Choose a data source", ("Scrape with snscrape", "Upload TweetClaw export"))
 option = st.selectbox("How would you like the data to be searched ?",("Keyword","Hashtag"))
 word = st.text_input("Please enter a "+option, "elon musk")
 start = st.date_input("select the start date",datetime.date(2022,1,1),key= "d1")
@@ -20,8 +21,40 @@ tweet_s = st.slider("How many tweets to be scrape", 0, 1000, 5)
 tweets_list = []
 
 
+def normalize_tweetclaw_export(uploaded_file):
+    if uploaded_file.name.endswith(".csv"):
+        uploaded_df = pd.read_csv(uploaded_file)
+    else:
+        uploaded_df = pd.read_json(uploaded_file)
+
+    column_map = {
+        "ID": ["ID", "id", "tweetId", "tweet_id"],
+        "Date": ["Date", "date", "createdAt", "created_at"],
+        "Content": ["Content", "content", "text", "fullText", "tweet"],
+        "Language": ["Language", "language", "lang"],
+        "Username": ["Username", "username", "authorUsername", "screenName"],
+        "ReplyCount": ["ReplyCount", "replyCount", "reply_count"],
+        "RetweetCount": ["RetweetCount", "retweetCount", "retweet_count"],
+        "LikeCount": ["LikeCount", "likeCount", "favoriteCount", "likes"],
+        "Source": ["Source", "source"],
+        "Url": ["Url", "url", "tweetUrl"],
+    }
+    normalized = pd.DataFrame()
+    for output_column, candidates in column_map.items():
+        match = next((column for column in candidates if column in uploaded_df.columns), None)
+        normalized[output_column] = uploaded_df[match] if match else ""
+    normalized["Source"] = normalized["Source"].replace("", "TweetClaw")
+    return normalized
+
+
 #the above variable fed to TwitterSearchScraper and twitterHashtagScraper
-if word:
+if source == "Upload TweetClaw export":
+    export_file = st.file_uploader("Upload TweetClaw CSV or JSON export", type=["csv", "json"])
+    if export_file:
+        tweets_df = normalize_tweetclaw_export(export_file)
+        word = "tweetclaw_export"
+        st.success("TweetClaw export loaded", icon="✅")
+elif word:
     if option =='Keyword':
        for i,tweet in enumerate(sntwitter.TwitterSearchScraper(f'{word},since:{start} until:{end}').get_items()):
            if i>tweet_s:
@@ -44,11 +77,11 @@ def convert_df(df):
 
 if not tweets_df.empty:
     csv = convert_df(tweets_df)
-    st.download_button(label= "Download data as CSV", data= "csv", file_name= "Twitter_user.csv",mime= "text/csv",)
+    st.download_button(label= "Download data as CSV", data= csv, file_name= "Twitter_user.csv",mime= "text/csv",)
 
     # DOWNLOAD AS JSON
     json_string = tweets_df.to_json(orient= "records")
-    st.download_button(label= "Download data as JSON", data = "json_string", file_name= "twitter_user.json",mime= "application/json",)
+    st.download_button(label= "Download data as JSON", data = json_string, file_name= "twitter_user.json",mime= "application/json",)
 
 #upload data to MONGODB
 if st.button('Upload Tweets to MONGODB'):
